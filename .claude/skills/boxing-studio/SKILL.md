@@ -36,8 +36,11 @@ python3 studio/tools/build.py --project <p> --format 9:16 --clips 12 --intro "A-
 python3 studio/tools/story.py <p> new --style countdown   # story.json bharo, phir:
 python3 studio/tools/story.py <p> build --format 16:9,9:16
 # Thumbnail
-python3 studio/tools/thumbnail.py --project <p> --style ko --frame "out/LONG.mp4:88" --text "KNOCKOUT"
+python3 studio/tools/thumbnail.py --project <p> --style ko --frame "raw.mp4:681" --text "NEW|*KING*"
 ```
+
+**Vibe:** video ke mood se chuno (`vibes.py`) — font, rang aur Gemini narrator ka andaaz ek saath badalta hai; video aur thumbnail mein same vibe.
+**Thumbnail:** 2-3 alag style banao, Read tool se dekho: chehra poora? lafz chehre par to nahi? lafz sach hai?
 
 ## 4. Har render ke baad (HARD)
 `python3 studio/tools/sheet.py <p> --file out/<video>.mp4 --every 4` dekho:

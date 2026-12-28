@@ -23,24 +23,16 @@ except Exception:
         return sw, sh, int(min(sw-ow, max(0, cx*sw-ow/2))), int(max(0, (sh-oh)/2))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-from PIL import Image, ImageDraw, ImageFont
-FONTS = ["/System/Library/Fonts/Supplemental/Impact.ttf",
-         "/System/Library/Fonts/Supplemental/Arial Black.ttf"]
+from PIL import Image, ImageDraw
+import vibes
 
 
-def font(sz):
-    for f in FONTS:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, sz)
-    return ImageFont.load_default()
-
-
-def label_png(path, ow, oh, text):
+def label_png(path, ow, oh, text, vibe):
     img = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    f = font(int(oh * 0.18))
-    d.text((40 + 3, 30 + 3), text, font=f, fill=(0, 0, 0, 200))
-    d.text((40, 30), text, font=f, fill=(230, 40, 40, 255))
+    f = vibes.font(vibe, min(ow, oh) * 0.24)
+    d.text((40, 20), text, font=f, fill=vibes.get(vibe)["accent"] + (255,),
+           stroke_width=f.size // 24, stroke_fill=(0, 0, 0, 255))
     img.save(path)
 
 
@@ -83,6 +75,7 @@ def main():
     ap.add_argument("--format", default="16:9")
     ap.add_argument("--style", default="plain", choices=["plain", "countdown"])
     ap.add_argument("--clip", type=float, default=11.0, help="KO clip length if no @s-e")
+    ap.add_argument("--vibe", default="brutal", choices=list(vibes.VIBES))
     a = ap.parse_args()
 
     d = pdir(a.project)
@@ -123,7 +116,7 @@ def main():
             if a.style == "countdown":
                 num = total - i
                 png = os.path.join(d, f".n{i:02d}.png")
-                label_png(png, ow, oh, f"#{num}")
+                label_png(png, ow, oh, f"#{num}", a.vibe)
                 out2 = os.path.join(d, f".cc{i:02d}{sfx}.mp4")
                 run(["ffmpeg", "-y", "-v", "error", "-i", out, "-i", png,
                      "-filter_complex", "[0:v][1:v]overlay=0:0:enable='lte(t,2.5)'[v]",
@@ -142,12 +135,12 @@ def main():
         fc = ""
         for j in range(n):
             fc += f"[{j}:v]fps=30,scale={ow}:{oh},setsar=1[v{j}];[{j}:a]aresample=48000[a{j}];"
-        fc += "".join(f"[v{j}][a{j}]" for j in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
+        fc += "".join(f"[v{j}][a{j}]" for j in range(n)) + f"concat=n={n}:v=1:a=1[v][ac];[ac]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]"
         outp = os.path.join(d, "out", f"COMPILE{sfx}.mp4")
         os.makedirs(os.path.dirname(outp), exist_ok=True)
         r = run(["ffmpeg", "-y", "-v", "error"] + ins + ["-filter_complex", fc,
                  "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium",
-                 "-crf", "20", "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                 "-crf", "20", "-pix_fmt", "yuv420p",
                  "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outp])
         if r.returncode:
             print("concat fail:", r.stderr[-400:]); continue

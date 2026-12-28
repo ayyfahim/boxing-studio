@@ -22,8 +22,10 @@ Ye student ki apni repo — koi license/key/server nahi.
 | `templates.py` | visual look: boost/mirror/zoom/grade/film/speed |
 | `story.py` | `<p> new/build` — Top-5 / story (cards + narration + slow-mo) |
 | `compile.py` | `--urls "U@s-e,..."` ya `--fighter --n` — KO compilation/countdown |
-| `thumbnail.py` | `--style ko/hero/bigword/faceoff/bar --frame <name>:<sec>` |
-| `commentary.py` | `<p> timeline` → `commentary.json` → `<p> make [--engine elevenlabs]` |
+| `thumbnail.py` | `--style ko/hero/bigword/faceoff/bar/arrow/sticker/caption --frame raw.mp4:<sec> --text "NEW\|*KING*"` (`*lafz*` = rang) |
+| `vibes.py` | mood = font + rang + narrator: `brutal/dark/story/legend/vintage/hype` — `--vibe` se badlo, warna style se khud |
+| `voice.py` | narration, default **Gemini TTS** (`GEMINI_API_KEY`). Key na ho to edge-tts. `<short pause>` likh sakte ho |
+| `commentary.py` | `<p> timeline` → `commentary.json` → `<p> make [--vibe dark] [--engine gemini/edge/elevenlabs]` |
 | `broll.py` | `<p> add --self s-e --after N` / `--url ...` |
 | `research.py` | `page/record "<fighter>"` · `photos "<fighter>" --project <p>` (free-license) |
 | `audio_pro.py` | ElevenLabs (student ki apni key, config.env) |

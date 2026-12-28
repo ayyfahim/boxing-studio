@@ -6,7 +6,7 @@ Key sirf studio/config.env mein:  ELEVENLABS_API_KEY=...   (kabhi commit/chat na
   python3 studio/tools/audio_pro.py check
   python3 studio/tools/audio_pro.py say "One line of narration." out.mp3
 
-Key na ho to story.py/commentary.py free edge-tts par gir jaate hain.
+Default narration Gemini hai (voice.py); ye sirf --engine elevenlabs par chalta hai.
 """
 import json, os, sys, urllib.request
 
@@ -54,7 +54,7 @@ def check():
         print("✅ ELEVENLABS_API_KEY config.env mein mili — premium voice available.")
     else:
         print("ℹ️  Key nahi. studio/config.env mein ELEVENLABS_API_KEY=... likho (elevenlabs.io).")
-        print("   Us ke baghair free edge-tts chalegi.")
+        print("   Us ke baghair Gemini (ya free edge-tts) chalegi.")
 
 
 def main():

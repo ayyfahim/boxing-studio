@@ -95,7 +95,9 @@ dhoondta hai (`action.py --ko` → sabse zyada *sustained* roar). Phir bhi pakka
 | `render.py` | reframe (chehre na katen) + concat + loudnorm + **face-cut QC** |
 | `story.py` | Title/Story video — 6 styles (cards + narration + slow-mo replay) |
 | `compile.py` | KO compilation / countdown (`--urls` ya `--fighter --n`) |
-| `thumbnail.py` | 1280×720 thumbnail — 7 styles |
+| `thumbnail.py` | 1280×720 thumbnail — 8 styles |
+| `vibes.py` | mood → font + rang + narrator ka andaaz (6 vibes) |
+| `voice.py` | narration — Gemini TTS (`GEMINI_API_KEY`), warna free edge-tts |
 | `templates.py` | visual look: boost / mirror / zoom / grade / film / speed |
 | `commentary.py` | narration timeline → `commentary.json` → voice |
 | `broll.py` | b-roll clips add karo |
@@ -105,10 +107,10 @@ dhoondta hai (`action.py --ko` → sabse zyada *sustained* roar). Phir bhi pakka
 
 ---
 
-## 🖼️ Thumbnails — 7 styles
+## 🖼️ Thumbnails — 8 styles
 
 `ko` (knockdown + red glow) · `hero` · `bigword` · `faceoff` (VS, `--left/--right`) ·
-`bar` · `arrow` · `sticker`.
+`bar` · `arrow` · `sticker` · `caption` (chehra + box wali line).
 Misaalein: `studio/niche/gallery.html` · tafseel: `studio/niche/THUMBNAIL-STYLES.md`.
 
 ## 📐 Formats

@@ -5,7 +5,8 @@ story.py — TITLE / STORY video, 6 styles (owner-level).
   python3 studio/tools/story.py <p> new --style countdown
   python3 studio/tools/story.py <p> build --format 16:9,9:16
   python3 studio/tools/story.py <p> build --no-vo
-  python3 studio/tools/story.py <p> build --engine elevenlabs
+  python3 studio/tools/story.py <p> build --vibe legend         # mood = font + rang + awaaz (vibes.py)
+  python3 studio/tools/story.py <p> build --engine edge         # default: Gemini (GEMINI_API_KEY)
 
 Styles:
   countdown     "Top 5/10 X KOs" — #N cards, build-up + KO + slow-mo replay
@@ -15,13 +16,15 @@ Styles:
   greatest-hits BLTV — har fight ek chapter + asli commentary soundbite
   fast          tez compilation, narration NAHI, 1.5s cuts, SFX, short replay
 
-story.json fields: style, title_card{title,sub}, format, outro{title},
+story.json fields: style, vibe, voice (Gemini naam), title_card{title,sub}, format, outro{title},
   items[]: url/file, label, title, sub, window[s,e], ko[s,e], vo, after_vo,
            photos[], soundbites[[s,e]], replay(bool)
 """
 import argparse, json, os, shutil, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
+import vibes
 from common import pdir, dur, run, FORMATS, suffix
+from voice import ENGINES, tts
 try:
     from persons import center_x, crop_box_for_face
 except Exception:
@@ -31,8 +34,7 @@ except Exception:
         return sw, sh, int(min(sw-ow, max(0, cx*sw-ow/2))), int(max(0, (sh-oh)/2))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONTS = ["/System/Library/Fonts/Supplemental/Impact.ttf",
-         "/System/Library/Fonts/Supplemental/Arial Black.ttf"]
+VIBE = "brutal"  # build par style/--vibe se set hota hai
 
 # style -> behaviour
 STYLES = {
@@ -43,13 +45,6 @@ STYLES = {
     "greatest-hits": dict(card="chapter", vo=True, replay=True, hook="montage", clip=2.8, bw=False, sfx=False),
     "fast":          dict(card="none",  vo=False, replay="short", hook="montage", clip=1.5, bw=False, sfx=True),
 }
-
-
-def font(sz):
-    for f in FONTS:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, sz)
-    return ImageFont.load_default()
 
 
 # ---------- scaffold ----------
@@ -73,38 +68,35 @@ def cmd_new(d, style):
 def card_png(path, ow, oh, title, sub=None, label=None, pos="center"):
     img = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
+    hot = vibes.get(VIBE)["accent"] + (255,)
+    u = min(ow, oh)  # vertical video mein bhi lafz frame ke andar
+    maxw = int(ow * 0.88)
+
+    def put(x, y, text, f, fill, center=False):
+        if center:
+            x = (ow - d.textlength(text, font=f)) / 2
+        d.text((x, y), text, font=f, fill=fill, stroke_width=max(2, f.size // 28), stroke_fill=(0, 0, 0, 255))
+
     if pos == "lower":
-        base_y = oh - int(oh * 0.26)
-        x = int(ow * 0.05)
-        d.rectangle([x, base_y - 8, x + 12, base_y + int(oh * 0.14)], fill=(214, 40, 40, 255))
+        base_y, x = int(oh * 0.74), int(ow * 0.05)
         tx = x + 32
+        d.rectangle([x, base_y, x + 12, base_y + int(u * 0.19)], fill=hot)
         if label:
-            fl = font(int(oh * 0.09))
-            d.text((tx + 2, base_y - int(oh * 0.11) + 2), label, font=fl, fill=(0, 0, 0, 200))
-            d.text((tx, base_y - int(oh * 0.11)), label, font=fl, fill=(230, 40, 40, 255))
-        f = font(int(oh * 0.07))
-        d.text((tx + 2, base_y + 2), title, font=f, fill=(0, 0, 0, 210))
-        d.text((tx, base_y), title, font=f, fill=(255, 255, 255, 255))
+            put(tx, base_y - int(u * 0.13), label, vibes.fit(d, label, VIBE, u * 0.1, maxw - 40), hot)
+        put(tx, base_y, title, vibes.fit(d, title, VIBE, u * 0.1, maxw - 40), (255, 255, 255, 255))
         if sub:
-            f2 = font(int(oh * 0.045))
-            d.text((tx, base_y + int(oh * 0.09)), sub, font=f2, fill=(230, 200, 60, 255))
+            put(tx, base_y + int(u * 0.13), sub, vibes.fit(d, sub, VIBE, u * 0.05, maxw - 40, "sub"), hot)
     else:
-        cy = oh // 2
-        if label:
-            fl = font(int(oh * 0.17))
-            bb = d.textbbox((0, 0), label, font=fl); tw = bb[2] - bb[0]
-            d.text(((ow - tw) // 2 + 3, cy - int(oh * 0.25) + 3), label, font=fl, fill=(0, 0, 0, 200))
-            d.text(((ow - tw) // 2, cy - int(oh * 0.25)), label, font=fl, fill=(230, 40, 40, 255))
-        f = font(int(oh * 0.085))
-        for i, ln in enumerate(title.split("\n")):
-            bb = d.textbbox((0, 0), ln, font=f); tw = bb[2] - bb[0]
-            y = cy + i * int(oh * 0.1)
-            d.text(((ow - tw) // 2 + 3, y + 3), ln, font=f, fill=(0, 0, 0, 210))
-            d.text(((ow - tw) // 2, y), ln, font=f, fill=(255, 255, 255, 255))
-        if sub:
-            f2 = font(int(oh * 0.05))
-            bb = d.textbbox((0, 0), sub, font=f2); tw = bb[2] - bb[0]
-            d.text(((ow - tw) // 2, cy + int(oh * 0.2)), sub, font=f2, fill=(230, 200, 60, 255))
+        rows = [(label, u * 0.3, "head", hot)] if label else []
+        rows += [(ln, u * 0.17, "head", (255, 255, 255, 255)) for ln in title.split("\n") if ln]
+        rows += [(sub, u * 0.075, "sub", hot)] if sub else []
+        rows = [(t, vibes.fit(d, t, VIBE, size, maxw, role), c) for t, size, role, c in rows]
+        boxes = [d.textbbox((0, 0), t, font=f) for t, f, _ in rows]
+        gap = u * 0.045
+        y = (oh - sum(b[3] - b[1] for b in boxes) - gap * (len(rows) - 1)) / 2
+        for (t, f, c), b in zip(rows, boxes):
+            put(0, y - b[1], t, f, c, center=True)
+            y += b[3] - b[1] + gap
     img.save(path)
 
 
@@ -172,19 +164,11 @@ def mux_vo(tmp, name, seg, vo, duck=0.35):
     return out if os.path.exists(out) else seg
 
 
-def tts(text, out, engine, voice="en-US-GuyNeural"):
-    import importlib.util
-    if engine == "elevenlabs":
-        helper = os.path.join(HERE, "audio_pro.py")
-        if os.path.exists(helper):
-            r = run([sys.executable, helper, "say", text, out])
-            if r.returncode == 0 and os.path.exists(out):
-                return True
-    if importlib.util.find_spec("edge_tts"):
-        r = run([sys.executable, "-m", "edge_tts", "--voice", voice, "--text", text, "--write-media", out])
-        if r.returncode == 0 and os.path.exists(out):
-            return True
-    return False
+def warn_long(title, vo, seg):
+    need, have = dur(vo) + 0.15, dur(seg)
+    if need > have:
+        print(f"⚠️  '{title}': narration {need:.1f}s hai par clip {have:.1f}s — aakhir kat jayega. "
+              "window bara karo ya line chhoti.")
 
 
 def hook_montage(tmp, ow, oh, items, style):
@@ -211,12 +195,17 @@ def hook_montage(tmp, ow, oh, items, style):
     return out if os.path.exists(out) else None
 
 
-def cmd_build(d, pname, fmts, engine, no_vo):
+def cmd_build(d, pname, fmts, engine, no_vo, vibe=None):
+    global VIBE
     sj = os.path.join(d, "story.json")
     if not os.path.exists(sj):
         sys.exit("story.json nahi — pehle: story.py " + pname + " new")
     S = json.load(open(sj))
     style = STYLES.get(S.get("style", "countdown"), STYLES["countdown"])
+    VIBE = vibe or S.get("vibe") or vibes.STYLE_VIBE.get(S.get("style"), "brutal")
+    vibes.get(VIBE)
+    print(f"🎭 vibe: {VIBE}")
+    say = dict(engine=engine, vibe=VIBE, voice=S.get("voice"), cache=os.path.join(d, ".voice"))
     srcdir = os.path.join(d, "src"); os.makedirs(srcdir, exist_ok=True)
     for it in S["items"]:
         if it.get("file"):
@@ -278,7 +267,8 @@ def cmd_build(d, pname, fmts, engine, no_vo):
                     seg = clip_segment(tmp, f"b{i}", src, w[0], be, ow, oh)
                     if it.get("vo") and style["vo"] and not no_vo:
                         vo = os.path.join(tmp, f"vo{i}.mp3")
-                        if tts(it["vo"], vo, engine):
+                        if tts(it["vo"], vo, **say):
+                            warn_long(it["title"], vo, seg)
                             seg = mux_vo(tmp, f"bv{i}", seg, vo)
                     parts.append(seg)
             # soundbite (greatest-hits) — real commentary snippet
@@ -294,8 +284,9 @@ def cmd_build(d, pname, fmts, engine, no_vo):
             # after_vo (narrator wrap line over next moment) — optional
             if it.get("after_vo") and style["vo"] and not no_vo and w:
                 vo = os.path.join(tmp, f"av{i}.mp3")
-                if tts(it["after_vo"], vo, engine):
+                if tts(it["after_vo"], vo, **say):
                     seg = clip_segment(tmp, f"a{i}", src, (ko[1] if ko else be), (ko[1] if ko else be) + 4, ow, oh)
+                    warn_long(it["title"], vo, seg)
                     parts.append(mux_vo(tmp, f"av{i}c", seg, vo))
 
         # OUTRO
@@ -327,14 +318,15 @@ def main():
     ap.add_argument("action", choices=["new", "build"])
     ap.add_argument("--style", default="countdown", choices=list(STYLES))
     ap.add_argument("--format", default="16:9")
-    ap.add_argument("--engine", default="edge", choices=["edge", "elevenlabs"])
+    ap.add_argument("--engine", default="auto", choices=ENGINES)
+    ap.add_argument("--vibe", choices=list(vibes.VIBES))
     ap.add_argument("--no-vo", action="store_true")
     a = ap.parse_args()
     d = pdir(a.project)
     if a.action == "new":
         cmd_new(d, a.style)
     else:
-        cmd_build(d, a.project, a.format, a.engine, a.no_vo)
+        cmd_build(d, a.project, a.format, a.engine, a.no_vo, a.vibe)
 
 
 if __name__ == "__main__":
