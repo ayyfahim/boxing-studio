@@ -136,7 +136,8 @@ Kai ek saath comma se: `--format 16:9,9:16`.
 
 ## 🍪 YouTube "bot check" (download fail ho to)
 
-YouTube kabhi "Sign in to confirm you're not a bot" maangta hai. Apne browser (jahan YouTube
+YouTube kabhi "Sign in to confirm you're not a bot" maangta hai. Ye aksar aarzi hota hai: `fetch.py` khud ruk kar
+5 dafa dobara try karta hai (~5 min). Phir bhi na ho to thori der baad chalao, ya apne browser (jahan YouTube
 login hai) ke cookies do:
 
 ```bash

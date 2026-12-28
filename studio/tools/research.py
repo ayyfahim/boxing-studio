@@ -9,17 +9,27 @@ research.py — facts Wikipedia se (andaza kabhi nahi). Narration/Top-5 ke liye.
 - Free-license Wikipedia photos -> studio/projects/<p>/photos/ + CREDITS.txt (description mein credit do).
 - Sirf wahi fact likho jo yahan mile ya screen par dikhe.
 """
-import argparse, json, os, re, sys, urllib.parse, urllib.request
+import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = "BoxingStudio/1.0 (personal highlight tool)"
 API = "https://en.wikipedia.org/w/api.php"
 REST = "https://en.wikipedia.org/api/rest_v1"
 
 
-def get(url):
+def get(url, tries=5):
+    """Wikipedia 'busy' (429/503) kahe to utna ruk kar dobara jitna wo kehta hai."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.read()
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503) or n == tries - 1:
+                raise
+            ra = e.headers.get("Retry-After", "")
+            wait = min(60, max(int(ra) if ra.isdigit() else 0, 2 ** n))
+            print(f"⏳ Wikipedia busy hai — {wait}s ruk kar dobara", file=sys.stderr, flush=True)
+            time.sleep(wait)
 
 
 def jget(url):
@@ -80,39 +90,32 @@ def cmd_photos(fighter, project, n):
     pdir = os.path.join(root, "studio", "projects", project, "photos")
     os.makedirs(pdir, exist_ok=True)
     t = urllib.parse.quote(fighter)
-    url = (f"{API}?action=query&prop=images&format=json&titles={t}&imlimit=60")
-    data = jget(url)
-    imgs = []
-    for p in data.get("query", {}).get("pages", {}).values():
-        for im in p.get("images", []):
-            nm = im["title"]
-            if re.search(r"\.(jpg|jpeg|png)$", nm, re.I) and "logo" not in nm.lower() and "icon" not in nm.lower():
-                imgs.append(nm)
+    # ek hi request mein saari photos ki info (har photo par alag request = "too many requests")
+    data = jget(f"{API}?action=query&generator=images&gimlimit=60&redirects=1&prop=imageinfo"
+                f"&iiprop=url|extmetadata&iiurlwidth=1920&format=json&titles={t}")
     creds = []
-    got = 0
-    for nm in imgs:
-        if got >= n:
+    for p in data.get("query", {}).get("pages", {}).values():
+        if len(creds) >= n:
             break
-        info = jget(f"{API}?action=query&prop=imageinfo&iiprop=url|extmetadata&format=json&titles=" + urllib.parse.quote(nm))
-        for p in info.get("query", {}).get("pages", {}).values():
-            ii = p.get("imageinfo", [])
-            if not ii:
-                continue
-            src = ii[0]["url"]
-            meta = ii[0].get("extmetadata", {})
-            lic = meta.get("LicenseShortName", {}).get("value", "")
-            if "fair use" in lic.lower() or "non-free" in lic.lower():
-                continue
-            fn = re.sub(r"[^\w.-]", "_", nm.replace("File:", ""))
-            try:
-                open(os.path.join(pdir, fn), "wb").write(get(src))
-                author = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")) or "Wikimedia"
-                creds.append(f"{fn} — {author} — {lic}")
-                got += 1
-            except Exception:
-                pass
+        nm, ii = p.get("title", ""), p.get("imageinfo", [])
+        if not ii or not re.search(r"\.(jpg|jpeg|png)$", nm, re.I) or re.search("logo|icon", nm, re.I):
+            continue
+        meta = ii[0].get("extmetadata", {})
+        lic = meta.get("LicenseShortName", {}).get("value", "")
+        if "fair use" in lic.lower() or "non-free" in lic.lower():
+            continue
+        fn = re.sub(r"[^\w.-]", "_", nm.replace("File:", ""))
+        try:
+            img = get(ii[0].get("thumburl") or ii[0]["url"])
+        except OSError as e:
+            print(f"  ! {fn}: {e}")
+            continue
+        with open(os.path.join(pdir, fn), "wb") as f:
+            f.write(img)
+        author = re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip() or "Wikimedia"
+        creds.append(f"{fn} — {author} — {lic}")
     open(os.path.join(pdir, "CREDITS.txt"), "w").write("\n".join(creds))
-    print(f"✓ {got} photos -> {pdir}")
+    print(f"✓ {len(creds)} photos -> {pdir}")
     print("  CREDITS.txt mein license — description mein credit do.")
 
 

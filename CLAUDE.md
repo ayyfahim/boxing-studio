@@ -35,7 +35,7 @@ python3 studio/tools/sheet.py <p> --tail 600 --every 6  # KO / winner
 python3 studio/tools/action.py studio/projects/<p>/raw.mp4 --ko   # KO auto-guess (crowd roar)
 ```
 Contact sheet (Read tool se) dekh kar intro range aur KO range likho. KO ke liye `--auto-ko` bhi hai (neeche).
-YouTube "bot" check kare to: `fetch.py ... --cookies-from-browser chrome` — ye step student khud chalaye (tum uski cookies mat parho).
+YouTube "bot check" / "too many requests" aksar aarzi hota hai — `fetch.py` khud ruk kar dobara try karta hai (5 dafa, ~5 min). Phir bhi fail ho to thori der baad dobara chalao. Aakhri hal: `fetch.py ... --cookies-from-browser chrome` — ye step student khud chalaye (tum uski cookies mat parho).
 
 ## 4. Build
 ```bash
