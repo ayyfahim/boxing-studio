@@ -39,7 +39,10 @@ Search: `list.py --fighter "Mike Tyson"` · `--channel "..."` · `--year 1988` �
 python3 CHECK-MY-PC.py --fix
 ```
 
-Laata hai: **ffmpeg · yt-dlp · numpy · openpyxl · pillow · opencv** (+ `edge-tts` optional narration).
+Laata hai: **ffmpeg · yt-dlp (+deno) · numpy · openpyxl · pillow · opencv 4 · edge-tts · Impact font (Linux)**.
+
+**Awaaz (narration):** default **Gemini TTS**. Key `GEMINI_API_KEY` environment variable ya `studio/config.env` mein.
+Test: `python3 studio/tools/audio_pro.py say "Hello." test.mp3` · doosri awaaz: `--engine edge` / `elevenlabs`.
 > yt-dlp aur python libs khud lag jaate hain. **ffmpeg** agar missing ho to script command batati hai —
 > Mac: `brew install ffmpeg`, Windows: `winget install ffmpeg`.
 
@@ -100,7 +103,7 @@ dhoondta hai (`action.py --ko` → sabse zyada *sustained* roar). Phir bhi pakka
 | `commentary.py` | narration timeline → `commentary.json` → voice |
 | `broll.py` | b-roll clips add karo |
 | `research.py` | fighter record / free-license photos |
-| `audio_pro.py` | ElevenLabs (apni key, `config.env`) |
+| `audio_pro.py` | narration awaaz: **Gemini** (default) · ElevenLabs · edge |
 | `persons.py` · `common.py` | shared helpers (face crop, paths) |
 
 ---

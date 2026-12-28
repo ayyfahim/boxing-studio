@@ -5,6 +5,9 @@ studio/projects/
 *.webm
 *.mov
 *.part
+# Impact font: license share ki ijazat nahi deta (CHECK-MY-PC.py --fix download karta hai)
+*.ttf
+*.TTF
 # secrets
 config.env
 .env

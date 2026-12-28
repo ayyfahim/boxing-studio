@@ -10,7 +10,8 @@ Styles: ko · hero · bigword · faceoff(left/right images) · bar
 Frame: "<project>:<second>"  ya  "<relative.mp4>:<second>"
 """
 import argparse, os, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw
+from common import font
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -25,18 +26,6 @@ STYLES = {
     "arrow":   "Red arrow + circle pointing at the action + word.",
     "sticker": "Angled yellow sticker label (corner) + word.",
 }
-
-FONTS = ["/System/Library/Fonts/Supplemental/Impact.ttf",
-         "/System/Library/Fonts/Supplemental/Arial Black.ttf",
-         "/Library/Fonts/Arial Black.ttf"]
-
-
-def font(sz):
-    for f in FONTS:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, sz)
-    return ImageFont.load_default()
-
 
 def grab_frame(spec, pdir):
     name, sec = spec.rsplit(":", 1)
@@ -107,7 +96,7 @@ def main():
             glow = Image.new("RGB", (W, H), (200, 20, 20))
             base = Image.blend(base, glow, 0.18)
             d = ImageDraw.Draw(base)
-            y = H - 180
+            y = H - 60 - 120 * max(1, len(lines))  # sab lines frame ke andar
             for ln in lines:
                 outline_text(d, (50, y), ln.upper(), font(120), (255, 230, 40))
                 y += 120

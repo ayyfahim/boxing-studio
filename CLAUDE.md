@@ -10,7 +10,9 @@ Windows par `python3` ki jagah `py`. Ye student ki apni repo hai — koi license
 Student ko bar bar step na puchhwao — jo keh diya, bas kar do; sirf format/fight missing ho to poocho.
 
 ## 0. Pehli dafa
-`python3 CHECK-MY-PC.py` — ❌ ho to `--fix`. (ffmpeg, yt-dlp, numpy, openpyxl, pillow, opencv)
+`python3 CHECK-MY-PC.py` — ❌ ho to `--fix`. (ffmpeg, yt-dlp, numpy, openpyxl, pillow, opencv, edge-tts, Impact font)
+Cloud session har dafa nayi hoti hai — wahan har nayi session mein `--fix` chalao (~10s).
+Narration default Gemini TTS (`GEMINI_API_KEY`).
 
 ## 1. START MENU (har nayi video se pehle)
 `python3 studio/tools/menu.py` → student se EK message mein poocho:

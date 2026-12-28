@@ -23,10 +23,10 @@ Ye student ki apni repo — koi license/key/server nahi.
 | `story.py` | `<p> new/build` — Top-5 / story (cards + narration + slow-mo) |
 | `compile.py` | `--urls "U@s-e,..."` ya `--fighter --n` — KO compilation/countdown |
 | `thumbnail.py` | `--style ko/hero/bigword/faceoff/bar --frame <name>:<sec>` |
-| `commentary.py` | `<p> timeline` → `commentary.json` → `<p> make [--engine elevenlabs]` |
+| `commentary.py` | `<p> timeline` → `commentary.json` → `<p> make [--engine gemini/elevenlabs/edge]` (default gemini) |
 | `broll.py` | `<p> add --self s-e --after N` / `--url ...` |
 | `research.py` | `page/record "<fighter>"` · `photos "<fighter>" --project <p>` (free-license) |
-| `audio_pro.py` | ElevenLabs (student ki apni key, config.env) |
+| `audio_pro.py` | awaaz: Gemini TTS (default) / ElevenLabs / edge — `check`, `say "<text>" out.mp3`. Awaaz/style: `GEMINI_TTS_VOICE`, `GEMINI_TTS_STYLE` (config.env) |
 | `persons.py`/`common.py` | shared helpers (face crop, paths) |
 
 ## HARD rules

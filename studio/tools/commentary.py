@@ -5,34 +5,16 @@ commentary.py — PRO add-on: narration (+SFX) kisi rendered video par chadhao.
   python3 studio/tools/commentary.py <p> timeline            # video ki length + frames sheet
   # -> studio/projects/<p>/commentary.json likho:
   #    [{"at": 9.0, "text": "Undefeated Tyson against Pinklon Thomas."}, ...]
-  python3 studio/tools/commentary.py <p> make                # edge-tts (free) voice -> *_PRO.mp4
-  python3 studio/tools/commentary.py <p> make --engine elevenlabs   # apni key (config.env)
+  python3 studio/tools/commentary.py <p> make                # Gemini voice -> *_PRO.mp4
+  python3 studio/tools/commentary.py <p> make --engine edge  # free voice (ya elevenlabs)
 
 Qaide: line chhoti (3-10 lafz), har 15-30s ek, sirf jo screen par ho. KO/intro par line nahi.
 """
-import argparse, importlib.util, json, os, subprocess, sys
+import argparse, json, os, subprocess, sys
 from common import pdir, dur, run
+from audio_pro import tts, ENGINES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def have(m):
-    return importlib.util.find_spec(m) is not None
-
-
-def tts(text, out, engine, voice="en-US-GuyNeural"):
-    if engine == "elevenlabs":
-        helper = os.path.join(HERE, "audio_pro.py")
-        if os.path.exists(helper):
-            r = run([sys.executable, helper, "say", text, out])
-            if r.returncode == 0 and os.path.exists(out):
-                return True
-    if have("edge_tts"):
-        r = run([sys.executable, "-m", "edge_tts", "--voice", voice,
-                 "--text", text, "--write-media", out])
-        if r.returncode == 0 and os.path.exists(out):
-            return True
-    return False
 
 
 def find_video(d):
@@ -77,8 +59,7 @@ def cmd_make(d, project, engine, sfx, no_voice):
         for i, ln in enumerate(lines):
             vo = os.path.join(tmp, f"v{i}.mp3")
             if not tts(ln["text"], vo, engine):
-                print("  ! voice engine nahi mila (edge-tts install karo ya --engine elevenlabs)")
-                break
+                sys.exit("❌ awaaz nahi bani — upar ki wajah dekho.")
             inputs += ["-i", vo]
             ms = int(float(ln["at"]) * 1000)
             filt.append(f"[{idx}:a]aresample=48000,volume=1.9,adelay={ms}|{ms}[v{i}]")
@@ -101,7 +82,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("project")
     ap.add_argument("action", choices=["timeline", "make"])
-    ap.add_argument("--engine", default="edge", choices=["edge", "elevenlabs"])
+    ap.add_argument("--engine", default="gemini", choices=ENGINES)
     ap.add_argument("--sfx", action="store_true")
     ap.add_argument("--no-voice", action="store_true")
     a = ap.parse_args()

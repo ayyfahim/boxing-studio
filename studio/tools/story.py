@@ -5,7 +5,7 @@ story.py — TITLE / STORY video, 6 styles (owner-level).
   python3 studio/tools/story.py <p> new --style countdown
   python3 studio/tools/story.py <p> build --format 16:9,9:16
   python3 studio/tools/story.py <p> build --no-vo
-  python3 studio/tools/story.py <p> build --engine elevenlabs
+  python3 studio/tools/story.py <p> build --engine edge      # default: gemini
 
 Styles:
   countdown     "Top 5/10 X KOs" — #N cards, build-up + KO + slow-mo replay
@@ -20,8 +20,9 @@ story.json fields: style, title_card{title,sub}, format, outro{title},
            photos[], soundbites[[s,e]], replay(bool)
 """
 import argparse, json, os, shutil, subprocess, sys
-from PIL import Image, ImageDraw, ImageFont
-from common import pdir, dur, run, FORMATS, suffix
+from PIL import Image, ImageDraw
+from common import pdir, dur, run, FORMATS, suffix, font
+from audio_pro import tts, ENGINES
 try:
     from persons import center_x, crop_box_for_face
 except Exception:
@@ -31,9 +32,6 @@ except Exception:
         return sw, sh, int(min(sw-ow, max(0, cx*sw-ow/2))), int(max(0, (sh-oh)/2))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONTS = ["/System/Library/Fonts/Supplemental/Impact.ttf",
-         "/System/Library/Fonts/Supplemental/Arial Black.ttf"]
-
 # style -> behaviour
 STYLES = {
     "countdown":     dict(card="label", vo=True, replay=True, hook="montage", clip=2.6, bw=False, sfx=False),
@@ -43,13 +41,6 @@ STYLES = {
     "greatest-hits": dict(card="chapter", vo=True, replay=True, hook="montage", clip=2.8, bw=False, sfx=False),
     "fast":          dict(card="none",  vo=False, replay="short", hook="montage", clip=1.5, bw=False, sfx=True),
 }
-
-
-def font(sz):
-    for f in FONTS:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, sz)
-    return ImageFont.load_default()
 
 
 # ---------- scaffold ----------
@@ -163,6 +154,17 @@ def clip_segment(tmp, name, src, s, e, ow, oh, slow=1.0, reframe=True):
     return out
 
 
+def narrate(tmp, name, seg, text, engine):
+    """Clip par narration chadhao. Awaaz na bane to ruk jao (khamosh video mat banao)."""
+    vo = os.path.join(tmp, name + ".mp3")
+    if not tts(text, vo, engine):
+        sys.exit("❌ awaaz nahi bani — upar ki wajah dekho. (Bina awaaz ke: --no-vo)")
+    need, have = dur(vo) + 0.15, dur(seg)
+    if need > have + 0.1:
+        print(f"  ⚠️ awaaz {need:.1f}s, clip {have:.1f}s — line kat jayegi. Chhoti karo ya window barhao: {text[:50]}")
+    return mux_vo(tmp, name + "_mix", seg, vo)
+
+
 def mux_vo(tmp, name, seg, vo, duck=0.35):
     out = os.path.join(tmp, name + ".mp4")
     fc = (f"[0:a]aresample=48000,volume={duck}[a0];[1:a]aresample=48000,volume=1.9,adelay=150|150[a1];"
@@ -170,21 +172,6 @@ def mux_vo(tmp, name, seg, vo, duck=0.35):
     run(["ffmpeg", "-y", "-v", "error", "-i", seg, "-i", vo, "-filter_complex", fc,
          "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", out])
     return out if os.path.exists(out) else seg
-
-
-def tts(text, out, engine, voice="en-US-GuyNeural"):
-    import importlib.util
-    if engine == "elevenlabs":
-        helper = os.path.join(HERE, "audio_pro.py")
-        if os.path.exists(helper):
-            r = run([sys.executable, helper, "say", text, out])
-            if r.returncode == 0 and os.path.exists(out):
-                return True
-    if importlib.util.find_spec("edge_tts"):
-        r = run([sys.executable, "-m", "edge_tts", "--voice", voice, "--text", text, "--write-media", out])
-        if r.returncode == 0 and os.path.exists(out):
-            return True
-    return False
 
 
 def hook_montage(tmp, ow, oh, items, style):
@@ -277,9 +264,7 @@ def cmd_build(d, pname, fmts, engine, no_vo):
                 if be - w[0] > 1:
                     seg = clip_segment(tmp, f"b{i}", src, w[0], be, ow, oh)
                     if it.get("vo") and style["vo"] and not no_vo:
-                        vo = os.path.join(tmp, f"vo{i}.mp3")
-                        if tts(it["vo"], vo, engine):
-                            seg = mux_vo(tmp, f"bv{i}", seg, vo)
+                        seg = narrate(tmp, f"vo{i}", seg, it["vo"], engine)
                     parts.append(seg)
             # soundbite (greatest-hits) — real commentary snippet
             for si, sb in enumerate(it.get("soundbites", [])):
@@ -293,10 +278,8 @@ def cmd_build(d, pname, fmts, engine, no_vo):
                     parts.append(clip_segment(tmp, f"r{i}", src, ko[0], min(ko[1], ko[0] + (3 if style["replay"] == "short" else 6)), ow, oh, slow=slow))
             # after_vo (narrator wrap line over next moment) — optional
             if it.get("after_vo") and style["vo"] and not no_vo and w:
-                vo = os.path.join(tmp, f"av{i}.mp3")
-                if tts(it["after_vo"], vo, engine):
-                    seg = clip_segment(tmp, f"a{i}", src, (ko[1] if ko else be), (ko[1] if ko else be) + 4, ow, oh)
-                    parts.append(mux_vo(tmp, f"av{i}c", seg, vo))
+                seg = clip_segment(tmp, f"a{i}", src, (ko[1] if ko else be), (ko[1] if ko else be) + 4, ow, oh)
+                parts.append(narrate(tmp, f"av{i}", seg, it["after_vo"], engine))
 
         # OUTRO
         if S.get("outro"):
@@ -327,7 +310,7 @@ def main():
     ap.add_argument("action", choices=["new", "build"])
     ap.add_argument("--style", default="countdown", choices=list(STYLES))
     ap.add_argument("--format", default="16:9")
-    ap.add_argument("--engine", default="edge", choices=["edge", "elevenlabs"])
+    ap.add_argument("--engine", default="gemini", choices=ENGINES)
     ap.add_argument("--no-vo", action="store_true")
     a = ap.parse_args()
     d = pdir(a.project)

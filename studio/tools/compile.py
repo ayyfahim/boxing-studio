@@ -13,7 +13,7 @@ compile.py — kai fights ke KO ek video mein (compilation / countdown).
 NOTE: library se auto KO waqt pakka nahi hota -- har clip ko sheet.py se dekh kar @s-e do.
 """
 import argparse, csv, os, subprocess, sys
-from common import ROOT, DATA, pdir, FORMATS, suffix, run, dur
+from common import ROOT, DATA, pdir, FORMATS, suffix, run, dur, font
 try:
     from persons import center_x, crop_box_for_face
 except Exception:
@@ -23,18 +23,7 @@ except Exception:
         return sw, sh, int(min(sw-ow, max(0, cx*sw-ow/2))), int(max(0, (sh-oh)/2))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-from PIL import Image, ImageDraw, ImageFont
-FONTS = ["/System/Library/Fonts/Supplemental/Impact.ttf",
-         "/System/Library/Fonts/Supplemental/Arial Black.ttf"]
-
-
-def font(sz):
-    for f in FONTS:
-        if os.path.exists(f):
-            return ImageFont.truetype(f, sz)
-    return ImageFont.load_default()
-
-
+from PIL import Image, ImageDraw
 def label_png(path, ow, oh, text):
     img = Image.new("RGBA", (ow, oh), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -142,12 +131,12 @@ def main():
         fc = ""
         for j in range(n):
             fc += f"[{j}:v]fps=30,scale={ow}:{oh},setsar=1[v{j}];[{j}:a]aresample=48000[a{j}];"
-        fc += "".join(f"[v{j}][a{j}]" for j in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
+        fc += "".join(f"[v{j}][a{j}]" for j in range(n)) + f"concat=n={n}:v=1:a=1[v][ac];[ac]loudnorm=I=-16:TP=-1.5:LRA=11[a]"
         outp = os.path.join(d, "out", f"COMPILE{sfx}.mp4")
         os.makedirs(os.path.dirname(outp), exist_ok=True)
         r = run(["ffmpeg", "-y", "-v", "error"] + ins + ["-filter_complex", fc,
                  "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium",
-                 "-crf", "20", "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                 "-crf", "20", "-pix_fmt", "yuv420p", "-ar", "48000",
                  "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outp])
         if r.returncode:
             print("concat fail:", r.stderr[-400:]); continue
