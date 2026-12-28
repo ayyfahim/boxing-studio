@@ -67,9 +67,10 @@ def main():
     out = os.path.join(sdir, f"sheet_{name}_{int(a0)}-{int(b0)}.jpg")
 
     # select frames at interval, label each with its timestamp
+    # (fps filter har interval ke beech wala frame deta hai, is liye +every/2)
     fps_expr = f"fps=1/{a.every}"
     vf = (f"{fps_expr},scale={a.w}:-1,"
-          f"drawtext=text='%{{eif\\:{a0}+t*{a.every}\\:d}}s':x=6:y=6:fontsize=20:"
+          f"drawtext=text='%{{eif\\:{a0}+t+{a.every}/2\\:d}}s':x=6:y=6:fontsize=20:"
           f"fontcolor=yellow:box=1:boxcolor=black@0.6,"
           f"tile={cols}x{rows}:margin=4:padding=4")
     cmd = ["ffmpeg", "-y", "-v", "error", "-ss", str(a0), "-to", str(b0),
